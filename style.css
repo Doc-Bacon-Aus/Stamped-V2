@@ -273,6 +273,42 @@ h1 {
   font-variant-numeric: tabular-nums;
 }
 
+.section-note {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.trace-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.control-group[hidden],
+.trace-controls[hidden] {
+  display: none;
+}
+
+.status a {
+  color: inherit;
+}
+
+.status.warning {
+  color: #b25000;
+  font-weight: 500;
+}
+
+:root[data-theme="dark"] .status.warning {
+  color: #ffb340;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .status.warning {
+    color: #ffb340;
+  }
+}
+
 /* ─── Text input ─── */
 .field-label {
   font-size: 0.82rem;

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Stamped — 3D Stamp Generator</title>
-    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="./style.css" />
     <script>
       // Apply theme before first paint to prevent flash
       (function() {
@@ -30,15 +30,128 @@
         </header>
 
         <div class="upload-zone" id="upload-zone">
-          <input type="file" accept=".svg" id="svg-input" />
+          <input type="file" accept="image/*,.svg" id="svg-input" />
           <label for="svg-input">
             <svg class="upload-icon-svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            <span class="upload-text">Upload SVG</span>
-            <span class="upload-hint">or drag &amp; drop here</span>
+            <span class="upload-text">Upload image</span>
+            <span class="upload-hint">SVG, JPG, PNG, GIF, WebP or BMP. Drag &amp; drop works too.</span>
           </label>
         </div>
 
         <div class="controls" id="controls">
+          <div class="control-section">
+            <div class="section-label">Stamp</div>
+
+            <div class="control-group">
+              <label for="stamp-shape" class="field-label">Shape</label>
+              <select id="stamp-shape" class="select-input">
+                <option value="round">Round / oval</option>
+                <option value="rect">Square / rectangle</option>
+                <option value="hexagon">Hexagon</option>
+                <option value="octagon">Octagon</option>
+              </select>
+            </div>
+
+            <div class="control-group" id="stamp-width-group">
+              <div class="control-header">
+                <label for="stamp-width">Width</label>
+                <span id="stamp-width-value" class="value-label">37 mm</span>
+              </div>
+              <input type="range" id="stamp-width" min="15" max="120" step="0.5" value="37" />
+            </div>
+
+            <div class="control-group" id="stamp-height-group">
+              <div class="control-header">
+                <label for="stamp-height">Height</label>
+                <span id="stamp-height-value" class="value-label">37 mm</span>
+              </div>
+              <input type="range" id="stamp-height" min="15" max="120" step="0.5" value="37" />
+            </div>
+
+            <div class="control-group checkbox-group">
+              <label>
+                <input type="checkbox" id="stamp-lock" checked />
+                <span class="checkbox-label">Keep width and height equal</span>
+              </label>
+            </div>
+
+            <div class="control-group" id="stamp-corner-group">
+              <div class="control-header">
+                <label for="stamp-corner">Corner radius</label>
+                <span id="stamp-corner-value" class="value-label">4 mm</span>
+              </div>
+              <input type="range" id="stamp-corner" min="0" max="30" step="0.5" value="4" />
+            </div>
+
+            <div class="control-group" id="stamp-thickness-group">
+              <div class="control-header">
+                <label for="stamp-thickness">Plate thickness</label>
+                <span id="stamp-thickness-value" class="value-label">2.5 mm</span>
+              </div>
+              <input type="range" id="stamp-thickness" min="2.5" max="8" step="0.1" value="2.5" />
+            </div>
+
+            <div class="control-group checkbox-group">
+              <label>
+                <input type="checkbox" id="notch-marker" checked />
+                <span class="checkbox-label">Show alignment notch</span>
+              </label>
+            </div>
+            <p class="section-note">The orange marker shows where the notch on the back lines up. It is not part of the STL. The handle socket always stays the same size.</p>
+            <button id="reset-stamp-btn" class="btn-secondary">Reset to original 37 mm round</button>
+          </div>
+
+          <div class="control-section">
+            <div class="section-label">Image</div>
+
+            <div class="trace-controls" id="trace-controls" hidden>
+              <div class="control-group">
+                <div class="control-header">
+                  <label for="threshold">Threshold</label>
+                  <span id="threshold-value" class="value-label">50%</span>
+                </div>
+                <input type="range" id="threshold" min="1" max="99" step="1" value="50" />
+              </div>
+              <div class="control-group">
+                <div class="control-header">
+                  <label for="smoothing">Smoothing</label>
+                  <span id="smoothing-value" class="value-label">1 px</span>
+                </div>
+                <input type="range" id="smoothing" min="0" max="8" step="1" value="1" />
+              </div>
+              <div class="control-group checkbox-group">
+                <label>
+                  <input type="checkbox" id="trace-light" />
+                  <span class="checkbox-label">Use light areas instead of dark</span>
+                </label>
+              </div>
+              <p class="section-note">Dark areas are raised by the Depth slider. Lower the threshold to include lighter areas.</p>
+            </div>
+
+            <div class="control-group">
+              <label for="invert" class="field-label">Invert</label>
+              <select id="invert" class="select-input">
+                <option value="none">Off: image is raised</option>
+                <option value="image">Image only: image is cut out of a panel</option>
+                <option value="all">Everything: full face raised, design cut out</option>
+              </select>
+            </div>
+
+            <div class="control-group checkbox-group">
+              <label>
+                <input type="checkbox" id="mirror" checked />
+                <span class="checkbox-label">Mirror for stamping</span>
+              </label>
+            </div>
+
+            <div class="control-group checkbox-group" id="winding-group">
+              <label title="Try this if holes in the image are filled in">
+                <input type="checkbox" id="flip-winding" />
+                <span class="checkbox-label">Flip hole winding</span>
+              </label>
+            </div>
+          </div>
+
           <div class="control-section">
             <div class="section-label">Extrusion</div>
 
@@ -105,20 +218,63 @@
 
             <div class="control-group checkbox-group">
               <label>
-                <input type="checkbox" id="circle-enabled" />
-                <span class="checkbox-label">Circle around design</span>
+                <input type="checkbox" id="border-enabled" />
+                <span class="checkbox-label">Border around design</span>
               </label>
             </div>
 
             <div class="control-group">
-              <div class="control-header">
-                <label for="circle-thickness">Circle thickness</label>
-                <span id="circle-thickness-value" class="value-label">1.5 mm</span>
-              </div>
-              <input type="range" id="circle-thickness" min="0.4" max="4" step="0.1" value="1.5" />
+              <label for="border-shape" class="field-label">Border and text path shape</label>
+              <select id="border-shape" class="select-input">
+                <option value="round">Round / oval</option>
+                <option value="match">Match stamp edge</option>
+                <option value="rect">Square / rectangle</option>
+                <option value="hexagon">Hexagon</option>
+                <option value="octagon">Octagon</option>
+              </select>
             </div>
 
-            <div class="control-group">
+            <div class="control-group" id="border-thickness-group">
+              <div class="control-header">
+                <label for="border-thickness">Border thickness</label>
+                <span id="border-thickness-value" class="value-label">1.5 mm</span>
+              </div>
+              <input type="range" id="border-thickness" min="0.4" max="4" step="0.1" value="1.5" />
+            </div>
+
+            <div class="control-group" id="border-width-group">
+              <div class="control-header">
+                <label for="border-width">Border width</label>
+                <span id="border-width-value" class="value-label">100%</span>
+              </div>
+              <input type="range" id="border-width" min="50" max="200" step="1" value="100" />
+            </div>
+
+            <div class="control-group" id="border-height-group">
+              <div class="control-header">
+                <label for="border-height">Border height</label>
+                <span id="border-height-value" class="value-label">100%</span>
+              </div>
+              <input type="range" id="border-height" min="50" max="200" step="1" value="100" />
+            </div>
+
+            <div class="control-group" id="border-corner-group">
+              <div class="control-header">
+                <label for="border-corner">Corner radius</label>
+                <span id="border-corner-value" class="value-label">3 mm</span>
+              </div>
+              <input type="range" id="border-corner" min="0" max="30" step="0.5" value="3" />
+            </div>
+
+            <div class="control-group" id="edge-gap-group">
+              <div class="control-header">
+                <label for="edge-gap">Gap to stamp edge</label>
+                <span id="edge-gap-value" class="value-label">1 mm</span>
+              </div>
+              <input type="range" id="edge-gap" min="0" max="12" step="0.1" value="1" />
+            </div>
+
+            <div class="control-group" id="gap-group">
               <div class="control-header">
                 <label for="gap">Gap to design</label>
                 <span id="gap-value" class="value-label">2 mm</span>
@@ -162,20 +318,6 @@
             </div>
           </div>
 
-          <div class="control-section">
-            <div class="control-group checkbox-group">
-              <label>
-                <input type="checkbox" id="mirror" checked />
-                <span class="checkbox-label">Mirror for stamping</span>
-              </label>
-            </div>
-            <div class="control-group checkbox-group">
-              <label>
-                <input type="checkbox" id="flip-winding" />
-                <span class="checkbox-label">Flip hole winding</span>
-              </label>
-            </div>
-          </div>
         </div>
 
         <div class="sidebar-footer">
@@ -187,7 +329,8 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
             Order a 3D print
           </button>
-          <div id="status" class="status">Loading stamp base...</div>
+          <div id="status" class="status" role="status">Loading stamp base...</div>
+          <div class="status">Based on <a href="https://github.com/szabadkai/stamped" target="_blank" rel="noopener">Stamped</a> by szabadkai</div>
         </div>
       </aside>
 
@@ -219,6 +362,6 @@
       </div>
     </div>
 
-    <script type="module" src="/src/main.ts"></script>
+    <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

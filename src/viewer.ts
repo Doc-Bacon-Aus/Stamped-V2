@@ -12,6 +12,9 @@ export class StampViewer {
   private canvas: HTMLCanvasElement;
   private grid: THREE.GridHelper;
 
+  /** Preview-only marker for the alignment notch; never exported. */
+  private notchMarker = new THREE.Group();
+
   svgMesh: THREE.Mesh | null = null;
 
   private raycaster = new THREE.Raycaster();
@@ -20,7 +23,8 @@ export class StampViewer {
   private isDragging = false;
   private dragOffset = new THREE.Vector3();
 
-  onChange: (() => void) | null = null;
+  /** Called when a drag ends, with the distance moved across the face. */
+  onMove: ((dx: number, dz: number) => void) | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -53,7 +57,7 @@ export class StampViewer {
     const ambient = new THREE.AmbientLight(0xffffff, 0.4);
     this.scene.add(ambient);
 
-    this.grid = new THREE.GridHelper(60, 30, 0x333333, 0x222222);
+    this.grid = new THREE.GridHelper(160, 80, 0x333333, 0x222222);
     this.scene.add(this.grid);
 
     this.baseMaterial = new THREE.MeshStandardMaterial({
@@ -68,12 +72,16 @@ export class StampViewer {
       metalness: 0.1,
     });
 
+    this.buildNotchMarker();
+    this.scene.add(this.notchMarker);
+
     const resizeObserver = new ResizeObserver(() => this.handleResize());
     resizeObserver.observe(canvas.parentElement!);
 
     canvas.addEventListener('pointerdown', this.onPointerDown);
     canvas.addEventListener('pointermove', this.onPointerMove);
     canvas.addEventListener('pointerup', this.onPointerUp);
+    canvas.addEventListener('pointercancel', this.onPointerUp);
 
     this.animate();
   }
@@ -87,19 +95,66 @@ export class StampViewer {
     this.scene.add(this.baseMesh);
   }
 
-  setSVG(geometry: THREE.BufferGeometry, baseBounds: THREE.Box3): void {
-    if (this.svgMesh) {
-      this.scene.remove(this.svgMesh);
-      this.svgMesh.geometry.dispose();
-    }
+  private buildNotchMarker(): void {
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xff7a00,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
 
+    // Fills the real notch in the rim on the back of the stamp.
+    const fill = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.9, 3.3), material);
+    fill.name = 'fill';
+    fill.position.set(0, -5.5, -16.85);
+
+    // Arrow beside the face, its tip on the stamp's top edge.
+    const arrow = new THREE.Group();
+    arrow.name = 'arrow';
+    const triangle = new THREE.BufferGeometry();
+    triangle.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute([0, 0, -0.3, -1.5, 0, -3.3, 1.5, 0, -3.3], 3),
+    );
+    arrow.add(new THREE.Mesh(triangle, material));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 96;
+    const ctx = canvas.getContext('2d')!;
+    ctx.font = '700 72px "Segoe UI", Roboto, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ff7a00';
+    ctx.fillText('TOP', 128, 50);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const label = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: texture, transparent: true, toneMapped: false }),
+    );
+    label.scale.set(6.4, 2.4, 1);
+    label.position.set(0, 0, -5);
+    arrow.add(label);
+
+    this.notchMarker.add(fill, arrow);
+  }
+
+  /** Put the arrow against the top edge of a stamp `height` mm tall. */
+  placeNotchMarker(height: number, faceY: number, scale: number): void {
+    const arrow = this.notchMarker.getObjectByName('arrow')!;
+    // Never closer than the socket collar, which is 37 mm across.
+    arrow.position.set(0, faceY, -Math.max(height / 2, 18.5));
+    arrow.scale.setScalar(scale);
+  }
+
+  setNotchMarkerVisible(visible: boolean): void {
+    this.notchMarker.visible = visible;
+  }
+
+  /** Show a relief whose geometry is already in its final position. */
+  setSVG(geometry: THREE.BufferGeometry, faceY: number): void {
+    this.removeSVG();
     this.svgMesh = new THREE.Mesh(geometry, this.svgMaterial);
-
-    const topY = baseBounds.max.y;
-    this.svgMesh.position.set(0, topY, 0);
-
-    this.dragPlane.set(new THREE.Vector3(0, 1, 0), -topY);
-
+    this.dragPlane.set(new THREE.Vector3(0, 1, 0), -faceY);
     this.scene.add(this.svgMesh);
   }
 
@@ -109,17 +164,12 @@ export class StampViewer {
       this.svgMesh.geometry.dispose();
       this.svgMesh = null;
     }
+    this.endDrag();
   }
 
-  setSVGRotation(angleDeg: number): void {
-    if (!this.svgMesh) return;
-    this.svgMesh.rotation.y = (angleDeg * Math.PI) / 180;
-  }
-
-  resetSVGPosition(): void {
-    if (!this.svgMesh) return;
-    this.svgMesh.position.x = 0;
-    this.svgMesh.position.z = 0;
+  /** Move the camera in or out in proportion to a change in stamp size. */
+  zoomBy(factor: number): void {
+    this.camera.position.sub(this.controls.target).multiplyScalar(factor).add(this.controls.target);
   }
 
   private updatePointer(e: PointerEvent) {
@@ -137,6 +187,7 @@ export class StampViewer {
     const intersects = this.raycaster.intersectObject(this.svgMesh);
     if (intersects.length > 0) {
       this.isDragging = true;
+      this.canvas.setPointerCapture(e.pointerId);
       this.controls.enabled = false;
       this.canvas.style.cursor = 'grabbing';
 
@@ -159,7 +210,6 @@ export class StampViewer {
       if (this.raycaster.ray.intersectPlane(this.dragPlane, hitPoint)) {
         this.svgMesh.position.x = hitPoint.x + this.dragOffset.x;
         this.svgMesh.position.z = hitPoint.z + this.dragOffset.z;
-        this.onChange?.();
       }
     } else {
       this.raycaster.setFromCamera(this.pointer, this.camera);
@@ -169,17 +219,23 @@ export class StampViewer {
   };
 
   private onPointerUp = (): void => {
-    if (this.isDragging) {
-      this.isDragging = false;
-      this.controls.enabled = true;
-      this.canvas.style.cursor = '';
-    }
+    if (!this.isDragging) return;
+    const moved = this.svgMesh?.position;
+    this.endDrag();
+    if (moved && (moved.x !== 0 || moved.z !== 0)) this.onMove?.(moved.x, moved.z);
   };
+
+  private endDrag(): void {
+    if (!this.isDragging) return;
+    this.isDragging = false;
+    this.controls.enabled = true;
+    this.canvas.style.cursor = '';
+  }
 
   setSceneBackground(bgColor: number, gridColor: number, gridSubColor: number): void {
     this.scene.background = new THREE.Color(bgColor);
     this.scene.remove(this.grid);
-    this.grid = new THREE.GridHelper(60, 30, gridColor, gridSubColor);
+    this.grid = new THREE.GridHelper(160, 80, gridColor, gridSubColor);
     this.scene.add(this.grid);
   }
 
