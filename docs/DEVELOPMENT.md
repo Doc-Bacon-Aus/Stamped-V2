@@ -78,4 +78,4 @@ There are no automated tests in the repository yet, so please check by hand:
 ## Publishing
 
 `.github/workflows/deploy.yml` builds and publishes every push to `main`. In the repository settings, **Pages > Source**
-must be set to **GitHub Actions**.
+must be set to **GitHub Actions**. `check.yml` lints and builds each pull request.
