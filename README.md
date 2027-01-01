@@ -1,40 +1,86 @@
-# Stamped (modified)
+# Stamped V2
 
-3D stamp generator, modified from [szabadkai/stamped](https://github.com/szabadkai/stamped).
-Upload an image, adjust it, and download an STL to print.
+Design a wax seal or ink stamp in your browser, then download it ready to 3D print. The stamp heads twist onto a
+reusable handle, so one handle fits every design you make.
 
-## Changes from the original
-- **Invert**: cut the image out of a raised panel, or raise the whole face and cut out everything.
-- **Flat images**: JPG, PNG, GIF, WebP and BMP are traced into outlines, with threshold and smoothing
-  sliders. Animated GIFs use one frame.
-- **Stamp shape and size**: round/oval, square/rectangle, hexagon or octagon, 15–120 mm,
-  with adjustable plate thickness. The handle socket is never altered, so existing handles fit.
-- **Border shapes**: round/oval, square/rectangle, hexagon, octagon, or matching the stamp edge.
-  Border text follows the shape.
-- The socket is turned 15° so the alignment notch on the back sits at the true top of the design.
-  An orange marker shows it in the preview only.
-- The exported STL is a single watertight solid.
-- "Flip hole winding" did nothing in the original; it now uses the even-odd rule for holes.
-- SVGs whose viewBox doesn't start at 0,0 are centred correctly.
+**[Open the stamp maker](https://doc-bacon-aus.github.io/Stamped-V2/)**
 
-## Develop
+![The stamp maker, showing a stamp with a pine tree, laurel border and text](docs/images/screenshot.png)
+
+- **Free and private.** Everything happens in your browser. Your images are never uploaded.
+- **Nothing to install.** Once the page has loaded, it works without an internet connection.
+- **Made to print.** It warns you about parts your nozzle can't print, and can fix most of them for you.
+
+![Four example stamps: round with a vine, hexagon with a double line, octagon with a rope, and an inverted square](docs/images/examples.png)
+
+## Make a stamp
+
+1. **Choose Wax or Ink.** This sets a good starting depth.
+2. **Upload an image**, or just use text and a border. SVG is best. JPG, PNG, GIF, WebP and BMP also work.
+3. **Pick a shape, size and border**, and add text if you like.
+4. **Drag** the image or text to move it. Bright green lines show when it is centred.
+5. **Add a handle** if you don't already have one.
+6. **Download.** You get a zip with the STL and print settings suited to your stamp.
+
+Every setting has an **(i)** button that explains it. There is more in the [user guide](docs/USER-GUIDE.md).
+
+## Print it
+
+Print the stamp the way it opens: socket down, design facing up. The text file in your download has settings chosen for
+that stamp. See the [printing guide](docs/PRINTING.md) for more, including what to do when a print goes wrong.
+
+## What it can do
+
+| | |
+|---|---|
+| **Shapes** | Round or oval, square or rectangle, hexagon, octagon |
+| **Sizes** | From 37 mm up to 60 mm in Basic, or 120 mm in Advanced |
+| **Borders** | Line, double line, dashes, dots, wavy line, rope, vine, laurel wreath |
+| **Text** | Top, middle and bottom lines, in ten fonts |
+| **Invert** | Cut the whole design into the face, or just the image |
+| **Handles** | Two to choose from, added to the same file |
+| **Print checks** | Marks thin parts and narrow gaps, and blocks downloads that are too thin to print |
+
+See the [changelog](CHANGELOG.md) for what is different from the original.
+
+## Will it fit my handle?
+
+It is made for the handles from
+[Stamp with interchangeable designs](https://makerworld.com/en/models/936935-stamp-with-interchangeable-designs).
+The socket is copied from that model and never changes, whatever shape or size you choose. The whole base is turned 15°
+so that the notch on the back marks the top of your design.
+
+## Browser support
+
+It is tested in Chrome on Windows. Recent versions of Edge, Firefox and Safari (16.4 or later) should also work. A
+computer is easiest, as the controls and preview are a tight fit on a phone.
+
+## Run it yourself
+
 ```
 npm install
 npm run dev
-npm run build
 ```
-The build is one self-contained file, `dist/index.html`. It works by double-clicking it or on any web host.
 
-## Publish on GitHub Pages
-The workflow in `.github/workflows/deploy.yml` builds and publishes each push to `main`.
-In the repository: Settings > Pages > Source: **GitHub Actions**, and enable workflows on the Actions tab.
+`npm run build` makes one self-contained page, `dist/index.html`. Double-click it, or put it on any web host.
+The [development guide](docs/DEVELOPMENT.md) explains how the code works.
 
-## Code
-- `src/stamp-builder.ts`: all solid geometry (body, relief, invert, border)
-- `src/outline.ts`: shape outlines
-- `src/image-tracer.ts`: turns flat images into outlines
-- `src/legend.ts`: text along an outline
-- `src/main.ts`, `src/viewer.ts`: controls and 3D preview
-- `src/assets/stamp-base.stl`: original 37 mm base with the handle socket
+## Contributing
 
-The original repository has no licence, so its author keeps all rights to the original code and base model.
+Bug reports, ideas and fixes are welcome. Please read [CONTRIBUTING](CONTRIBUTING.md) first.
+
+## Credits
+
+- **Original tool:** [Stamped](https://szabadkai.github.io/stamped/) by szabadkai
+  ([source](https://github.com/szabadkai/stamped))
+- **Original stamp and handles:**
+  [Stamp with interchangeable designs](https://makerworld.com/en/models/936935-stamp-with-interchangeable-designs)
+  by A.E.W.P.M. (@tyluo)
+- **Fonts:** see [`src/fonts/ATTRIBUTION.md`](src/fonts/ATTRIBUTION.md)
+- **Built with:** [three.js](https://threejs.org) and [Manifold](https://github.com/elalish/manifold)
+
+## Copyright and licence
+
+The original tool, stamp and handles are the copyright of their creators. Everything else is © 2027 Bacon Designs, free
+for non-commercial use under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). If you build on it,
+credit Bacon Designs and share your version under the same licence. See [NOTICE](NOTICE.md) for who made what.

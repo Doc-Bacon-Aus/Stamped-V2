@@ -13,8 +13,6 @@ export interface TraceOptions {
   threshold: number;
   /** Blur radius in pixels, to soften noise and jagged edges. */
   smoothing: number;
-  /** Trace the light areas instead of the dark ones. */
-  light: boolean;
 }
 
 /** Images are scaled down to this before tracing: finer than a printer needs. */
@@ -25,13 +23,17 @@ const SIMPLIFY_TOLERANCE = 0.3;
 
 /** A decoded JPG, PNG, GIF, WebP, BMP… ready to be traced. */
 export class RasterImage {
+  /** 0–1 per pixel: how strongly it belongs to the design. */
+  private strength: Float32Array;
   private cache: { key: string; art: TracedArt } | null = null;
 
   private constructor(
     readonly width: number,
     readonly height: number,
-    private rgba: Uint8ClampedArray,
-  ) {}
+    rgba: Uint8ClampedArray,
+  ) {
+    this.strength = measureStrength(rgba, width, height);
+  }
 
   static async load(file: Blob): Promise<RasterImage> {
     let bitmap: ImageBitmap;
@@ -54,9 +56,9 @@ export class RasterImage {
   }
 
   /** The threshold that best separates this image's two main tones (Otsu). */
-  suggestThreshold(light: boolean): number {
+  suggestThreshold(): number {
     const histogram = new Float64Array(256);
-    for (const v of this.strength(light)) histogram[Math.round(v * 255)]++;
+    for (const v of this.strength) histogram[Math.round(v * 255)]++;
     const total = this.width * this.height;
     let sum = 0;
     histogram.forEach((count, i) => (sum += i * count));
@@ -84,7 +86,7 @@ export class RasterImage {
   trace(options: TraceOptions): TracedArt {
     const key = JSON.stringify(options);
     if (this.cache?.key !== key) {
-      const field = blur(this.strength(options.light), this.width, this.height, options.smoothing);
+      const field = blur(this.strength, this.width, this.height, options.smoothing);
       const contours = traceContours(field, this.width, this.height, options.threshold)
         .filter((c) => Math.abs(signedArea(c)) >= MIN_AREA)
         .map((c) => simplifyLoop(c, SIMPLIFY_TOLERANCE))
@@ -94,18 +96,51 @@ export class RasterImage {
     return this.cache.art;
   }
 
-  /** 0–1 per pixel: how strongly it belongs to the design. Transparent pixels
-   * never do. */
-  private strength(light: boolean): Float32Array {
-    const out = new Float32Array(this.width * this.height);
-    for (let i = 0; i < out.length; i++) {
-      const o = i * 4;
-      const luma =
-        (0.2126 * this.rgba[o] + 0.7152 * this.rgba[o + 1] + 0.0722 * this.rgba[o + 2]) / 255;
-      out[i] = (light ? luma : 1 - luma) * (this.rgba[o + 3] / 255);
+}
+
+/** Work out what is artwork and what is background: dark on light, light on
+ * dark, or anything at all on transparent. */
+function measureStrength(rgba: Uint8ClampedArray, width: number, height: number): Float32Array {
+  const count = width * height;
+  const luma = new Float32Array(count);
+  const alpha = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const o = i * 4;
+    luma[i] = (0.2126 * rgba[o] + 0.7152 * rgba[o + 1] + 0.0722 * rgba[o + 2]) / 255;
+    alpha[i] = rgba[o + 3] / 255;
+  }
+
+  // The image's outermost pixels are taken to be its background.
+  const rim: number[] = [];
+  for (let x = 0; x < width; x++) rim.push(x, (height - 1) * width + x);
+  for (let y = 0; y < height; y++) rim.push(y * width, y * width + width - 1);
+  const clear = rim.filter((i) => alpha[i] < 0.5).length > rim.length / 2;
+  const out = new Float32Array(count);
+
+  if (clear) {
+    // Shading within the artwork means its dark parts are the drawing; flat
+    // artwork of any colour is simply solid.
+    let weight = 0;
+    let sum = 0;
+    let squares = 0;
+    for (let i = 0; i < count; i++) {
+      if (alpha[i] < 0.9) continue;
+      weight++;
+      sum += luma[i];
+      squares += luma[i] ** 2;
     }
+    const mean = weight ? sum / weight : 0;
+    const spread = weight ? Math.sqrt(Math.max(0, squares / weight - mean ** 2)) : 0;
+    for (let i = 0; i < count; i++) out[i] = spread > 0.15 ? (1 - luma[i]) * alpha[i] : alpha[i];
     return out;
   }
+
+  const sorted = rim.map((i) => luma[i] * alpha[i] + 1 - alpha[i]).sort((a, b) => a - b);
+  const lightArtwork = sorted[sorted.length >> 1] < 0.5;
+  for (let i = 0; i < count; i++) {
+    out[i] = (lightArtwork ? luma[i] : 1 - luma[i]) * alpha[i];
+  }
+  return out;
 }
 
 /** Two box-blur passes in each direction: close enough to a Gaussian. */

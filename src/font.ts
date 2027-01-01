@@ -6,7 +6,7 @@ export interface FontOption {
   label: string;
 }
 
-/** Fonts offered in the legend picker (first entry is the default). */
+/** Fonts offered in the text pickers (first entry is the default). */
 export const FONT_OPTIONS: FontOption[] = [
   { id: 'helvetiker', label: 'Helvetiker — Sans' },
   { id: 'optimer', label: 'Optimer — Serif' },
@@ -20,7 +20,7 @@ export const FONT_OPTIONS: FontOption[] = [
   { id: 'pressstart', label: 'Press Start 2P — Pixel' },
 ];
 
-// Lazy loaders so each typeface is fetched as its own chunk only when chosen.
+// Lazy loaders so each typeface is only parsed when chosen.
 const loaders: Record<string, () => Promise<{ default: unknown }>> = {
   optimer: () => import('./fonts/optimer.typeface.json'),
   pirata: () => import('./fonts/pirata.typeface.json'),
@@ -34,35 +34,21 @@ const loaders: Record<string, () => Promise<{ default: unknown }>> = {
 };
 
 const cache = new Map<string, Font>();
-cache.set('helvetiker', new Font(helvetiker as unknown as FontData));
+const fallback = new Font(helvetiker as unknown as FontData);
+cache.set('helvetiker', fallback);
 
-let active: Font = cache.get('helvetiker')!;
-
-/** The font currently used when building legend text (always loaded). */
-export function getActiveFont(): Font {
-  return active;
+/** True once the font can be used without waiting. */
+export function isFontLoaded(id: string): boolean {
+  return cache.has(id) || !loaders[id];
 }
 
-/**
- * Load (if needed) and select the font with the given id. Resolves once the
- * font is ready, so callers can rebuild geometry afterwards. Unknown ids fall
- * back to the bundled default.
- */
-export async function setActiveFont(id: string): Promise<void> {
-  const cached = cache.get(id);
-  if (cached) {
-    active = cached;
-    return;
-  }
+export async function loadFont(id: string): Promise<void> {
+  if (isFontLoaded(id)) return;
+  const mod = await loaders[id]();
+  cache.set(id, new Font(mod.default as FontData));
+}
 
-  const loader = loaders[id];
-  if (!loader) {
-    active = cache.get('helvetiker')!;
-    return;
-  }
-
-  const mod = await loader();
-  const font = new Font(mod.default as FontData);
-  cache.set(id, font);
-  active = font;
+/** A loaded font, or the default if this one isn't available. */
+export function getFont(id: string): Font {
+  return cache.get(id) ?? fallback;
 }

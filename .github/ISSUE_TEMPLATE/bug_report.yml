@@ -1,0 +1,34 @@
+name: Something isn't working
+description: A problem with the page, the download or a print
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Your stamp
+      description: Shape, size, border and any other settings you changed. You can paste your Print settings.txt here.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Chrome on Windows 11
+    validations:
+      required: true
+  - type: input
+    id: printer
+    attributes:
+      label: Printer, nozzle and filament
+      description: Only for print problems.
+      placeholder: Bambu Lab A1, 0.4 mm, PLA
+  - type: textarea
+    id: files
+    attributes:
+      label: Pictures and files
+      description: Drag in a screenshot, a photo of the print or the image you used. Anything you add here is public.
