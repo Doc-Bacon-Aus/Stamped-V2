@@ -81,6 +81,8 @@ Bug reports, ideas and fixes are welcome. Please read [CONTRIBUTING](CONTRIBUTIN
 
 ## Copyright and licence
 
+Stamped V2 is an independent project, made with szabadkai's blessing. Thank you!
+
 The original tool, stamp and handles are the copyright of their creators. Everything else is © 2027 Bacon Designs, free
 for non-commercial use under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). If you build on it,
 credit Bacon Designs and share your version under the same licence. See [NOTICE](NOTICE.md) for who made what.

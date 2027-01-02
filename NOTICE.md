@@ -12,6 +12,8 @@ Those changes and additions are licensed under
 
 ## Work by other people
 
+Stamped V2 is an independent project, made with szabadkai's blessing. Thank you!
+
 These parts are not covered by the licence above. Copyright stays with their creators, whose own terms apply.
 
 | Part | Creator |
